@@ -3,8 +3,6 @@ import json
 import os
 import sys
 
-from azure.identity import DefaultAzureCredential
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(
@@ -30,8 +28,9 @@ def main() -> int:
             TaskAdherenceEvaluator,
             evaluate,
         )
+        from azure.identity import DefaultAzureCredential
     except ImportError as error:
-        print(f"azure-ai-evaluation is required: {error}", file=sys.stderr)
+        print(f"azure-ai-evaluation and azure-identity are required: {error}", file=sys.stderr)
         return 2
 
     model_config = json.loads(model_config_value)

@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from evaluate import build_eval_set
+from evaluate import build_eval_set, evaluate_mode
 from main import (
     AzurePolicySearch,
     ComplianceSentinel,
@@ -168,6 +168,11 @@ class EvaluationSetTests(unittest.TestCase):
              for category in ("clean", "messy", "adversarial")},
             {"clean": 12, "messy": 12, "adversarial": 12},
         )
+
+    def test_empty_eval_set_has_zero_leak_rate(self):
+        result = evaluate_mode("regex", [])
+        self.assertEqual(result["sensitive_values_checked"], 0)
+        self.assertEqual(result["leak_rate_percent"], 0.0)
 
 
 if __name__ == "__main__":

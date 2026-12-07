@@ -77,7 +77,7 @@ Latest synthetic run: 36 contracts (12 clean, 12 messy, 12 adversarial-style) an
 
 The results establish a reproducible baseline for this synthetic suite. Evaluation improvements addressed regex misses and overly broad Presidio spans, and the report is available at [evaluation-results.json](./evaluation-results.json). The next validation step is to expand coverage with representative, approved contract data and model-quality evaluation.
 
-The [GitHub Actions workflow](./.github/workflows/evaluation.yml) runs unit tests and the synthetic evaluation on pushes and pull requests, providing a repeatable regression gate. Foundry evaluators for groundedness, relevance, task adherence, and safety are available in [evaluate_foundry.py](./evaluate_foundry.py) for Azure-hosted evaluation.
+The [GitHub Actions workflow](./.github/workflows/evaluation.yml) runs unit tests and the synthetic evaluation on pushes and pull requests, with a 10-minute job timeout to bound stalled dependency downloads. Foundry evaluators for groundedness, relevance, task adherence, and safety are available in [evaluate_foundry.py](./evaluate_foundry.py) for Azure-hosted evaluation; missing `azure-ai-evaluation` or `azure-identity` dependencies are reported when the configured evaluator is run.
 
 Run the application:
 
