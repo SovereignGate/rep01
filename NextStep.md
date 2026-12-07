@@ -61,11 +61,11 @@ The Streamlit MVP presents the governed workflow. The Azure deployment extends i
 
 These figures summarize the generated synthetic suite and provide a reproducible baseline for broader validation. The evaluation cycle improved detection by extending regex coverage, tightening broad Presidio spans, rejecting noisy organization-entity spans, and using deliverable-shaped `.example.com` test addresses. Results are in [evaluate.py](./evaluate.py) and [evaluation-results.json](./evaluation-results.json).
 
-`evaluate_foundry.py` provides model-assisted Foundry evaluators for groundedness, relevance, task adherence, and content safety. It accepts a JSONL response dataset with `query`, `response`, and `context` fields. Configure `AZURE_AI_EVAL_MODEL_CONFIG` with the model's `azure_endpoint`, `azure_deployment`, `api_key`, and `api_version`; configure `AZURE_AI_EVAL_PROJECT` with `subscription_id`, `resource_group_name`, and `project_name`. These measures complement deterministic leakage testing with response-quality evaluation.
+`evaluate_foundry.py` provides model-assisted Foundry evaluators for groundedness, relevance, task adherence, and content safety. It accepts a JSONL response dataset with `query`, `response`, and `context` fields. Configure `AZURE_AI_EVAL_MODEL_CONFIG` with the model's `azure_endpoint`, `azure_deployment`, `api_key`, and `api_version`; configure `AZURE_AI_EVAL_PROJECT` with `subscription_id`, `resource_group_name`, and `project_name`. When configured, the script checks for `azure-ai-evaluation` and `azure-identity` at runtime and reports missing dependencies. These measures complement deterministic leakage testing with response-quality evaluation.
 
 ## CI gate
 
-`.github/workflows/evaluation.yml` runs unit tests and the synthetic detector comparison on pushes and pull requests. The workflow publishes a JSON artifact and enforces the Presidio leakage threshold, keeping regression evaluation part of the development lifecycle. The hosted Foundry evaluators provide a complementary Azure deployment validation.
+`.github/workflows/evaluation.yml` runs unit tests and the synthetic detector comparison on pushes and pull requests. The job has a 10-minute timeout to bound stalled dependency installation or model downloads. It publishes a JSON artifact and enforces the Presidio leakage threshold, keeping regression evaluation part of the development lifecycle. The hosted Foundry evaluators provide a complementary Azure deployment validation.
 
 ## Prompt Shields
 

@@ -97,7 +97,7 @@ def evaluate_mode(mode: str, cases: List[ContractCase]) -> Dict[str, object]:
         "sensitive_values_masked": masked_values,
         "sensitive_values_leaked": leaked_values,
         "contracts_with_leaks": leaked_cases,
-        "leak_rate_percent": round(100 * leaked_values / checked_values, 2),
+        "leak_rate_percent": round(100 * leaked_values / checked_values, 2) if checked_values else 0.0,
         "vault_values_checked": vault_values_checked,
         "vault_values_leaked": vault_values_leaked,
     }
