@@ -1,0 +1,33 @@
+name: Redaction evaluation
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  synthetic-evaluation:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install evaluation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install presidio-analyzer
+          python -m spacy download en_core_web_sm
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Compare detectors and fail on Presidio leakage
+        run: python evaluate.py --gate presidio --output evaluation-results.json
+      - name: Upload evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redaction-evaluation
+          path: evaluation-results.json
+          if-no-files-found: ignore

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "uk-gdpr-transfer",
+    "jurisdiction": "UK_ONLY",
+    "allowed_regions": ["uk-south"],
+    "source": "https://www.legislation.gov.uk/eur/2016/679/contents",
+    "content": "UK GDPR transfer reference: UK GDPR Chapter V contains rules for transfers of personal data to third countries. The sample index pairs this reference with a UK_ONLY routing policy and an illustrative UK region. Deployment owners maintain approved regions alongside legal guidance and Azure service configuration."
+  },
+  {
+    "id": "uk-dpa-2018",
+    "jurisdiction": "UK_ONLY",
+    "allowed_regions": ["uk-south"],
+    "source": "https://www.legislation.gov.uk/ukpga/2018/12/contents",
+    "content": "Data Protection Act 2018 reference: UK data protection legislation supplements the UK's data protection framework. The sample index pairs this reference with a UK_ONLY routing policy and an illustrative UK region. Deployment owners maintain approved regions alongside legal guidance and Azure service configuration."
+  },
+  {
+    "id": "eu-scc-2021-914",
+    "jurisdiction": "EU_ONLY",
+    "allowed_regions": ["west-europe", "sweden-central"],
+    "source": "https://eur-lex.europa.eu/eli/dec_impl/2021/914/oj",
+    "content": "EU Standard Contractual Clauses reference: Commission Implementing Decision (EU) 2021/914 provides contractual clauses for transfers of personal data to third countries. The sample index pairs this reference with an EU_ONLY routing policy and illustrative EU regions. Deployment owners map the relevant module, transfer impact assessment, and safeguards into their reviewed policy."
+  }
+]

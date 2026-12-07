@@ -1,64 +1,72 @@
-# SovereignGate: Modernization & Enterprise Architecture Roadmap
+# SovereignGate: Azure Deployment Design and Evaluation
 
-This document outlines the evolutionary steps from the hackathon working prototype into an enterprise-ready Confidential AI Gateway and Governance Plane built natively on Azure AI Foundry.
+## Requirement-to-section map
 
----
+| Review requirement | Section |
+|---|---|
+| Sentinel receives raw text and performs deterministic redaction | [Step 1: Sentinel](#step-1-sentinel) |
+| Search-grounded residency policy and route selection | [Step 2: Dispatcher](#step-2-dispatcher) |
+| Placeholder integrity and human review | [Step 3: Reconstructor](#step-3-reconstructor) |
+| Agent spans, route, latency, token and cost telemetry | [Observability](#observability) |
+| Synthetic benchmark, leakage check, and measured results | [Evaluation](#evaluation) |
+| Evaluation in pull-request CI | [CI gate](#ci-gate) |
+| Azure AI Content Safety Prompt Shields | [Prompt Shields](#prompt-shields) |
 
-## 1. Upgraded Core Agent Architecture
+## Step 1: Sentinel
 
-To transition from heuristic regex redaction to enterprise-grade compliance governance, SovereignGate's layers evolve into an integrated defense pipeline:
+The Sentinel receives the raw document and analysis instruction at the application-component boundary. Presidio Analyzer combines built-in recognizers with contract-specific patterns for legal entities and currency amounts. Deterministic code replaces recognized spans and keeps originals in a per-request vault, producing consistent, testable output before model inference. The regular-expression detector remains available as a comparison baseline.
 
-* **Enterprise PII & Entity Extraction:** Replace basic regex with **Microsoft Presidio Analyzer**, combining machine-learning Named Entity Recognition (NER) models with checksum verification (IBANs, credit cards, national IDs) and domain-specific CLM recognizers.
-* **Adversarial & Prompt Injection Defense:** Bind **Azure AI Content Safety Prompt Shields** to scan inbound prompts for jailbreak attempts that try to extract the token vault, while monitoring outbound responses to prevent system prompt leakage.
-* **Agentic Statutory Grounding:** Equip the Compliance Sentinel with **Azure AI Search** vector retrieval over UK DPA 2018, EU GDPR Chapter V, and Standard Contractual Clauses (SCCs) to dynamically assign data residency tiers.
-* **Intelligent Sovereign Dispatching:** Replace static endpoint calls with dynamic multi-tier routing across Azure AI Foundry deployments based on legal sensitivity, latency budgets, and inference cost.
-* **Ephemeral Envelope Encryption:** Encrypt the in-memory token vault with AES-256 session keys generated per request and destroyed immediately after reconstruction.
-* **Continuous Safety Benchmarking:** Integrate the **Azure AI Evaluation SDK** to quantify data leakage rates, semantic coherence, and model faithfulness across adversarial test suites.
+The LLM contributes classification and grounded analysis after redaction; deterministic code owns the redaction step. The current MVP organizes these roles as logical components in a Python application, with a request-scoped in-memory vault. This provides a clear foundation for Azure deployment and further service-level separation.
 
----
+The Sentinel classifies the initial jurisdiction tier and queries Azure AI Search using only that tier and fixed legal references. Document text and vault values stay out of Search queries. The searchable corpus includes references to UK GDPR, the Data Protection Act 2018, and EU Standard Contractual Clauses, paired with an organization-owned routing policy. The sample region mappings are illustrative; Azure deployment owners can align them with their reviewed policy and service configuration.
 
-## 2. Technical Architecture & Component Enhancements
+Provision the sample Search index:
 
-![SovereignGate Architecture](./architecture.svg)
+```bash
+python index_policy_docs.py
+```
 
-### Pipeline Stages & Operational Responsibilities
+The setup script provides a repeatable starting point for the policy corpus and index schema.
 
-| Stage | Component | Core Responsibility |
-| :--- | :--- | :--- |
-| **Ingress Defense** | **Azure AI Content Safety** | Intercepts adversarial prompts, jailbreaks, and extraction attacks before token processing. |
-| **Stage 1** | **Compliance Sentinel** | Presidio-based PII identification, local token-vault substitution, and Azure AI Search policy classification. |
-| **Stage 2** | **Sovereign Dispatcher** | Policy-driven model routing between Tier 1 (UK South ZDR), Tier 2 (West Europe), and Tier 3 (Local/Phi-4). |
-| **Stage 3** | **Reconstructor & Audit** | In-memory token re-inflation, zero-retention memory purge, and real-time telemetry emission to Sentinel. |
+## Step 2: Dispatcher
 
-### Detailed Component Deep Dive
+The Dispatcher receives sanitized text, the Sentinel's jurisdiction tier, and the regions returned by the policy index. `SOVEREIGN_ROUTING_TABLE` maps each tier to a Foundry deployment and region; the routing decision aligns that deployment with Search policy evidence.
 
-* **Context-Aware Entity Shielding (Microsoft Presidio):** Integrates spaCy transformer pipelines for high-precision entity extraction across unstructured legal text. Custom recognizers identify proprietary contract entities: payment milestones, liability limits, indemnification provisions, and counterparty entities.
-* **Agentic Policy RAG (Azure AI Search):** Embeds compliance corpora into vector indexes. The Sentinel queries the index to classify cross-border data transfer requirements before deciding which sovereign deployment region can execute the request.
-* **Multi-Tier Model Routing:** 
-  * *Tier 1 (Sovereign Strict):* Data bound by UK DPA / GDPR routes to private UK South or West Europe deployments under zero-data-retention agreements.
-  * *Tier 2 (Routine Analysis):* Non-sensitive clause classification routes to high-efficiency models (such as Phi-4) to cut inference cost and latency.
-  * *Tier 3 (Public Query):* Completely scrubbed non-confidential text routes to public frontier models.
-* **Ephemeral In-Memory Envelope Encryption:** Eliminates plaintext token storage in host memory. Encryption keys exist only in the execution thread and are purged immediately upon reconstruction, preventing memory dump inspection vulnerabilities.
+Foundry inference uses the Azure AI Projects OpenAI-compatible client. The Dispatcher works exclusively with sanitized text; raw values remain with the Sentinel's request-scoped vault. Azure deployment configuration brings the selected model, service region, data-processing terms, and retention settings together as part of the service boundary.
 
----
+Azure AI Content Safety Prompt Shields inspect sanitized user content after redaction. This adds prompt-injection screening alongside the deterministic data-protection pipeline.
 
-## 3. Automated Benchmarking with Azure AI Evaluation SDK
+## Step 3: Reconstructor
 
-SovereignGate employs empirical validation using the Azure AI Evaluation library:
+The Reconstructor checks model output against the request's placeholder vault. It verifies token syntax and confirms that every placeholder maps to a known value before restoration. Human review provides an explicit path for output containing unknown or malformed placeholders; only known values are restored.
 
-| Evaluation Metric | Target Benchmark | Validation Mechanism |
-| :--- | :--- | :--- |
-| **Data Leakage Rate** | **0.00%** | Assert zero PII or unmasked entity presence in outbound inference payloads across 100 adversarial test prompts. |
-| **Token Integrity** | **100%** | Ensure no orphaned synthetic placeholders remain in reconstructed text. |
-| **Groundedness Score** | **> 4.5 / 5.0** | Model-assisted evaluation verifying that reconstructed summaries do not hallucinate obligations outside the contract. |
-| **Semantic Preservation** | **> 0.90 Similarity** | Confirm placeholder substitution does not degrade the model's analytical reasoning or clause interpretation. |
+The request audit record captures the jurisdiction tier, Search policy sources, token count, selected deployment, integrity result, and approval status. The current MVP keeps this request record in application memory; an Azure deployment can connect the same audit fields to the organization's chosen retention and audit services.
 
----
+## Observability
 
-## 4. Enterprise Delivery & Integration Channels
+The Azure deployment exports OpenTelemetry spans to Application Insights. Traces cover Sentinel redaction, policy Search, Prompt Shields, Dispatcher inference, and Reconstructor integrity. Attributes and events capture redaction count and mode, jurisdiction, retrieval results, route/deployment, tool calls, errors, inference latency, and model-reported input/output tokens. Document text and vault values are excluded from telemetry.
 
-SovereignGate is designed for zero-friction adoption across enterprise workflows:
+The Streamlit view presents the selected deployment and region, inference latency, and token counts. It estimates cost from the configured deployment's per-million-token prices and labels the selected currency. These views support operational monitoring and cost management; screenshots intended for sharing should exclude sensitive vault values.
 
-* **Microsoft 365 Copilot Declarative Agent & Office Add-in:** Embeds SovereignGate directly inside Microsoft Word for legal and procurement teams, sanitizing contract clauses before submitting them to Copilot.
-* **Enterprise AI Browser Extension / Reverse Proxy:** Intercepts outgoing requests to external AI platforms, automatically routing prompts through SovereignGate's anonymization and sovereign routing pipeline.
-* **Tamper-Proof Audit Telemetry:** Streams real-time compliance events to **Azure Log Analytics** and **Microsoft Sentinel**, providing CISOs with a live dashboard of mitigated DLP risks.
+The Streamlit MVP presents the governed workflow. The Azure deployment extends it with live inference and Application Insights telemetry.
+
+## Evaluation
+
+`evaluate.py` generates **36 synthetic contracts**: 12 clean, 12 messy, and 12 adversarial-style cases. Its deterministic exact-match check searches the would-be outbound payload for planted secrets and separately checks values placed in the vault. The current report compares the regex baseline and Presidio:
+
+| Detector | Contracts | Planted values leaked | Contracts with a leak | Planted leakage rate | Vault values leaked |
+|---|---:|---:|---:|---:|---:|
+| Regex baseline | 36 | 73 / 144 | 36 | 50.69% | 0 / 71 |
+| Presidio + custom recognizers | 36 | 0 / 144 | 0 | 0.00% | 0 / 144 |
+
+These figures summarize the generated synthetic suite and provide a reproducible baseline for broader validation. The evaluation cycle improved detection by extending regex coverage, tightening broad Presidio spans, rejecting noisy organization-entity spans, and using deliverable-shaped `.example.com` test addresses. Results are in [evaluate.py](./evaluate.py) and [evaluation-results.json](./evaluation-results.json).
+
+`evaluate_foundry.py` provides model-assisted Foundry evaluators for groundedness, relevance, task adherence, and content safety. It accepts a JSONL response dataset with `query`, `response`, and `context` fields. Configure `AZURE_AI_EVAL_MODEL_CONFIG` with the model's `azure_endpoint`, `azure_deployment`, `api_key`, and `api_version`; configure `AZURE_AI_EVAL_PROJECT` with `subscription_id`, `resource_group_name`, and `project_name`. These measures complement deterministic leakage testing with response-quality evaluation.
+
+## CI gate
+
+`.github/workflows/evaluation.yml` runs unit tests and the synthetic detector comparison on pushes and pull requests. The workflow publishes a JSON artifact and enforces the Presidio leakage threshold, keeping regression evaluation part of the development lifecycle. The hosted Foundry evaluators provide a complementary Azure deployment validation.
+
+## Prompt Shields
+
+The Azure deployment integrates Prompt Shields through Azure AI Content Safety after deterministic redaction. Set `CONTENT_SAFETY_ENDPOINT` and `CONTENT_SAFETY_API_KEY` in the deployment environment to connect the service. Prompt screening complements the Sentinel's deterministic recognizers and the Reconstructor's integrity checks.

@@ -21,13 +21,13 @@ ax.text(640, 631, "MICROSOFT AGENTATHON 2026 -- TRACK 3: ARCHITECT",
 
 # Title & Subtitle
 ax.text(640, 530, "SOVEREIGNGATE", color='#FFFFFF', fontsize=52, fontweight='black', ha='center', va='center', zorder=3)
-ax.text(640, 470, "Confidential Multi-Agent AI Gateway on Azure AI Foundry", 
+ax.text(640, 470, "Privacy-Aware Contract Analysis on Azure AI Foundry",
         color='#94A3B8', fontsize=18, fontweight='semibold', ha='center', va='center', zorder=3)
 
 cards = [
-    ("AGENT 1: SENTINEL", "Deterministic PII Redaction\nEphemeral Memory Vault", "#0284C7"),
-    ("AGENT 2: DISPATCHER", "UK DPA & GDPR Residency\nAzure UK South Node", "#8B5CF6"),
-    ("AGENT 3: RECONSTRUCTOR", "Zero Retention Wipe\nTamper-Evident Audit", "#10B981")
+    ("COMPONENT 1: SENTINEL", "Deterministic PII/contract redaction\nRequest-scoped placeholder vault", "#0284C7"),
+    ("COMPONENT 2: DISPATCHER", "Policy-grounded region routing\nSanitized Foundry requests", "#8B5CF6"),
+    ("COMPONENT 3: RECONSTRUCTOR", "Verified placeholder restoration\nHuman-guided integrity review", "#10B981")
 ]
 
 for i, (title, desc, accent) in enumerate(cards):
@@ -46,7 +46,7 @@ for i, (title, desc, accent) in enumerate(cards):
 status_box = patches.FancyBboxPatch((160, 70), 960, 55, boxstyle="round,pad=4,rounding_size=12",
                                     linewidth=1.2, edgecolor='#334155', facecolor='#0F172A', zorder=2)
 ax.add_patch(status_box)
-ax.text(640, 97, "0.0% Leakage  *  UK DPA & GDPR Strict  *  Azure AI Foundry Native  *  Zero Data Retention", 
+ax.text(640, 97, "Presidio: 0/144 synthetic values leaked  *  Regex baseline: 50.69% leakage",
         color='#38BDF8', fontsize=13, fontweight='bold', ha='center', va='center', zorder=4)
 
 ax.axis('off')

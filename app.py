@@ -1,154 +1,211 @@
 import os
-import re
-import json
-from typing import Dict, Any, Tuple
+import uuid
+
 import streamlit as st
 from dotenv import load_dotenv
-from azure.identity import AzureCliCredential
-from azure.ai.projects import AIProjectClient
+
+from main import (
+    AzurePolicySearch,
+    ComplianceSentinel,
+    PromptShield,
+    ReconstructorAudit,
+    SovereignDispatcher,
+    configure_tracing,
+)
 
 load_dotenv()
+configure_tracing()
 
 st.set_page_config(
     page_title="SovereignGate | Enterprise LLM Governance",
     page_icon="🛡️",
-    layout="wide"
+    layout="wide",
 )
 
-# Initialize Foundry Client
+
 @st.cache_resource
 def get_foundry_client():
+    from azure.ai.projects import AIProjectClient
+    from azure.identity import AzureCliCredential
+
     endpoint = os.getenv("PROJECT_CONNECTION_STRING")
-    credential = AzureCliCredential()
-    return AIProjectClient(endpoint=endpoint, credential=credential)
+    if not endpoint:
+        raise RuntimeError("PROJECT_CONNECTION_STRING is required.")
+    return AIProjectClient(endpoint=endpoint, credential=AzureCliCredential())
 
-DEPLOYMENT = os.getenv("DEPLOYMENT_NAME", "gpt-5-mini")
 
-# Agent 1: Compliance Sentinel
-class ComplianceSentinel:
-    def __init__(self):
-        self.patterns = {
-            "EMAIL": r'[\w\.-]+@[\w\.-]+\.\w+',
-            "MONEY": r'([£$€]\s*(\d{1,3}(,\d{3})*(\.\d{2})?|\d+(\.\d{2})?))',
-            "ORG": r'(Contoso Ltd|Fabrikam Inc|Acme Corp|Northwind Traders)'
-        }
+@st.cache_resource
+def get_policy_search():
+    return AzurePolicySearch.from_environment()
 
-    def sanitize(self, text: str) -> Tuple[str, Dict[str, str], str]:
-        vault = {}
-        sanitized = text
-        counter = 1
 
-        for label, pattern in self.patterns.items():
-            matches = list(re.finditer(pattern, sanitized))
-            for match in reversed(matches):
-                val = match.group(0)
-                token = f"{{{{{label}_{counter}}}}}"
-                vault[token] = val
-                sanitized = sanitized[:match.start()] + token + sanitized[match.end():]
-                counter += 1
-
-        residency = "UK_ONLY" if any(k in text for k in ["£", "GDPR", "DPA", "London"]) else "EU_ONLY"
-        return sanitized, vault, residency
-
-# Agent 2: Sovereign Dispatcher
-class SovereignDispatcher:
-    def __init__(self, client: AIProjectClient):
-        self.client = client
-
-    def dispatch(self, sanitized_text: str, tier: str, instruction: str) -> str:
-        with self.client.get_openai_client() as openai_client:
-            response = openai_client.chat.completions.create(
-                model=DEPLOYMENT,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": (
-                            "You are a contract analysis assistant. "
-                            "Crucial: preserve all placeholder tokens like {{ORG_1}}, {{MONEY_2}} verbatim without modifying them. "
-                            f"{instruction}"
-                        )
-                    },
-                    {"role": "user", "content": sanitized_text}
-                ]
-            )
-            return response.choices[0].message.content.strip()
-
-# Agent 3: Reconstructor & Audit
-class ReconstructorAudit:
-    def restore_and_log(self, text: str, vault: Dict[str, str], tier: str) -> Dict[str, Any]:
-        restored = text
-        for token, original in vault.items():
-            restored = restored.replace(token, original)
-
-        audit_log = {
-            "status": "APPROVED",
-            "jurisdiction_enforced": tier,
-            "tokens_redacted": len(vault),
-            "target_model": DEPLOYMENT,
-            "retention_policy": "ZERO_DATA_RETENTION"
-        }
-        return {"result": restored, "audit": audit_log}
-
-# UI Header
 st.title("🛡️ SovereignGate")
-st.caption("Privacy & Data Residency Multi-Agent Orchestrator on Azure AI Foundry")
+st.caption("Privacy-aware contract analysis with residency-aligned Azure AI routing")
 
-# Sidebar Configuration
 with st.sidebar:
-    st.header("Governance Telemetry")
-    st.markdown(f"**Target Model:** `{DEPLOYMENT}`")
-    st.markdown("**Foundry Node:** `UK South (Active)`")
-    st.markdown("**Zero-Retention Buffer:** `Enabled`")
+    st.header("Azure deployment integrations")
+    st.markdown(f"**Configured default deployment:** `{os.getenv('DEPLOYMENT_NAME', 'gpt-5-mini')}`")
+    st.markdown("**Application Insights:** " + (
+        "configured" if os.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING")
+        else "OpenTelemetry integration"
+    ))
+    st.markdown("**Azure AI Search policy index:** " + (
+        "configured" if os.getenv("AZURE_SEARCH_ENDPOINT") and os.getenv("AZURE_SEARCH_INDEX")
+        else "policy-grounded routing integration"
+    ))
+    st.markdown("**Prompt Shields:** " + (
+        "configured" if os.getenv("CONTENT_SAFETY_ENDPOINT")
+        else "Azure AI Content Safety integration"
+    ))
+    st.caption(
+        "The MVP defines Sentinel, Dispatcher, and Reconstructor as distinct logical roles "
+        "for Azure deployment."
+    )
     st.divider()
     instruction_input = st.text_area(
-        "Analysis Instruction",
-        value="Summarize the core financial obligations, liabilities, and legal jurisdiction."
+        "Analysis instruction",
+        value="Summarize the core financial obligations, liabilities, and legal jurisdiction.",
     )
 
-# Input area
 default_contract = """This Master Services Agreement is entered into by Contoso Ltd and Fabrikam Inc.
 The Client agrees to remit a total project fee of £250,000 to accounts@fabrikam.com.
 Any dispute or claim arising out of this Agreement shall be governed by the laws of England and Wales under UK GDPR and the Data Protection Act 2018."""
+raw_contract = st.text_area("Raw contract / document input:", value=default_contract, height=140)
 
-raw_contract = st.text_area("Raw Contract / Document Input:", value=default_contract, height=140)
-
-if st.button("Run Governed Pipeline", type="primary"):
+if st.button("Run governed pipeline", type="primary"):
     try:
+        separator = f"\n\n__SOVEREIGNGATE_BOUNDARY_{uuid.uuid4().hex}__\n\n"
+        combined_request = f"{raw_contract}{separator}{instruction_input}"
+        shield = PromptShield.from_environment()
+        sentinel = ComplianceSentinel(mode="presidio")
+        sanitized_request, vault, _ = sentinel.sanitize(combined_request)
+        sanitized_text, sanitized_instruction = sanitized_request.split(separator, maxsplit=1)
+        if shield:
+            shield.check(sanitized_request)
+        policy_search = get_policy_search()
+        tier, allowed_regions = sentinel.decide_residency(raw_contract, policy_search)
         client = get_foundry_client()
-        sentinel = ComplianceSentinel()
         dispatcher = SovereignDispatcher(client)
-        reconstructor = ReconstructorAudit()
 
-        # Step 1: Sentinel Sanitization
-        sanitized_text, vault, tier = sentinel.sanitize(raw_contract)
+        with st.spinner("Dispatching sanitized text to a policy-approved Foundry deployment..."):
+            raw_response = dispatcher.dispatch(
+                sanitized_text,
+                tier,
+                sanitized_instruction,
+                allowed_regions=allowed_regions,
+            )
+        reconstructed = ReconstructorAudit().restore_and_log(
+            raw_response,
+            vault,
+            tier,
+            deployment=dispatcher.last_metrics["deployment"],
+            policy_sources=policy_search.last_sources,
+        )
+        st.session_state["pipeline_result"] = {
+            "sanitized": sanitized_text,
+            "tier": tier,
+            "allowed_regions": allowed_regions,
+            "policy_sources": policy_search.last_sources,
+            "raw_response": raw_response,
+            "vault": vault,
+            "reconstructed": reconstructed,
+            "metrics": dispatcher.last_metrics,
+        }
+        st.session_state.pop("pipeline_error", None)
+    except Exception as error:
+        st.session_state["pipeline_error"] = str(error)
+        st.session_state.pop("pipeline_result", None)
 
-        # Display Pipeline Inspection
-        col1, col2 = st.columns(2)
+if st.session_state.get("pipeline_error"):
+    st.error(f"Execution blocked or failed: {st.session_state['pipeline_error']}")
 
-        with col1:
-            st.subheader("1. Ingestion & Sanitization")
-            st.info(f"Enforced Data Policy: **{tier}**")
-            st.text_area("Payload Sent to Model (Zero PII / IP)", value=sanitized_text, height=160, disabled=True)
-            with st.expander("Inspected Token Vault (Ephemeral Memory)"):
-                st.json(vault)
+result = st.session_state.get("pipeline_result")
+if result:
+    left, right = st.columns(2)
+    with left:
+        st.subheader("1. Sentinel: local redaction and policy evidence")
+        st.info(
+            f"Policy: **{result['tier']}** | Search-approved regions: "
+            f"**{', '.join(result['allowed_regions'])}**"
+        )
+        st.caption(
+            "Policy references: "
+            + ", ".join(
+                f"[{source['id']}]({source['source']})"
+                for source in result["policy_sources"]
+            )
+        )
+        st.text_area(
+            "Sanitized payload",
+            value=result["sanitized"],
+            height=180,
+            disabled=True,
+        )
+        with st.expander("Ephemeral value vault (sensitive)"):
+            st.warning("Contains original request values; keep this panel within authorized review.")
+            st.json(result["vault"])
 
-        # Step 2: Dispatcher Execution
-        with st.spinner("Dispatching sanitized payload to Azure AI Foundry..."):
-            raw_model_response = dispatcher.dispatch(sanitized_text, tier, instruction_input)
+    with right:
+        st.subheader("2. Dispatcher: output and route")
+        st.write(f"Deployment: `{result['metrics']['deployment']}`")
+        st.write(f"Region: `{result['metrics']['region']}`")
+        with st.expander("Raw model output"):
+            st.write(result["raw_response"])
+        metrics = result["metrics"]
+        metric_columns = st.columns(3)
+        metric_columns[0].metric("Latency", f"{metrics['latency_ms']} ms")
+        metric_columns[1].metric("Input tokens", metrics["input_tokens"] or "n/a")
+        metric_columns[2].metric("Output tokens", metrics["output_tokens"] or "n/a")
 
-        # Step 3: Reconstruction
-        final_result = reconstructor.restore_and_log(raw_model_response, vault, tier)
+        prompt_price = os.getenv("INPUT_COST_PER_MILLION_TOKENS")
+        completion_price = os.getenv("OUTPUT_COST_PER_MILLION_TOKENS")
+        if (
+            prompt_price
+            and completion_price
+            and metrics["input_tokens"] is not None
+            and metrics["output_tokens"] is not None
+        ):
+            try:
+                cost = (
+                    metrics["input_tokens"] * float(prompt_price)
+                    + metrics["output_tokens"] * float(completion_price)
+                ) / 1_000_000
+            except ValueError:
+                st.error("Configured token prices must be numeric.")
+            else:
+                currency = os.getenv("MODEL_COST_CURRENCY", "USD").upper()
+                st.metric("Estimated model cost", f"{currency} {cost:.6f}")
+        else:
+            st.caption("Add this deployment's per-million-token prices to view a cost estimate.")
 
-        with col2:
-            st.subheader("2. Model Output vs Governed Delivery")
-            with st.expander("Raw Model Output (Contains Synthetic Tokens)"):
-                st.write(raw_model_response)
-
-            st.success("Reconstructed Output (De-anonymized for User)")
-            st.write(final_result["result"])
-
-            with st.expander("Compliance Audit Record"):
-                st.json(final_result["audit"])
-
-    except Exception as e:
-        st.error(f"Execution Error: {e}")
+        delivery = result["reconstructed"]
+        if delivery["audit"]["status"] == "REVIEW_REQUIRED":
+            st.warning(
+                "Integrity review is required before delivery. "
+                f"Unknown placeholders: {delivery['audit']['unknown_placeholders']}; "
+                f"malformed: {delivery['audit']['malformed_placeholders']}"
+            )
+            with st.form("integrity_review"):
+                approved = st.checkbox(
+                    "I reviewed the model output and approve delivery with unresolved placeholders."
+                )
+                submitted = st.form_submit_button("Approve reviewed output")
+            if submitted:
+                if not approved:
+                    st.error("Select the approval checkbox before delivery.")
+                else:
+                    result["reconstructed"] = ReconstructorAudit().restore_and_log(
+                        result["raw_response"],
+                        result["vault"],
+                        result["tier"],
+                        deployment=metrics["deployment"],
+                        approved=True,
+                        policy_sources=result["policy_sources"],
+                    )
+                    st.session_state["pipeline_result"] = result
+                    st.rerun()
+        else:
+            st.success("Reconstructed output")
+            st.write(delivery["result"])
+            with st.expander("Compliance audit record"):
+                st.json(delivery["audit"])

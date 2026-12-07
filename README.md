@@ -1,128 +1,99 @@
 # SovereignGate
 
-
 ![SovereignGate](./thumbnail.svg)
 
-> **Confidential Multi-Agent AI Gateway and Policy Orchestrator for Regulated Enterprise Workflows**  
-> *Built natively on Azure AI Foundry for the Microsoft Agentathon (Track 3: Architect)*
+> **An Azure-focused MVP for privacy-aware contract analysis.**
+> Built for the Microsoft Agentathon (Track 3: Architect).
 
-[![Azure AI Foundry](https://img.shields.io/badge/Azure%20AI-Foundry-0078D4?logo=microsoftazure&logoColor=white)](https://ai.azure.com/)
-[![Runtime](https://img.shields.io/badge/Orchestrator-Python%203.11%20%7C%20Streamlit-3776AB?logo=python&logoColor=white)](https://python.org)
-[![Governance](https://img.shields.io/badge/Compliance-UK%20DPA%202018%20%7C%20EU%20GDPR-107C41)](https://ico.org.uk)
-[![Data Posture](https://img.shields.io/badge/Data%20Posture-Zero%20Data%20Retention-blueviolet)]()
+## Product design
 
----
+SovereignGate brings deterministic privacy controls and policy-grounded model routing to contract analysis:
 
-## Executive Summary
+- The **Sentinel** receives raw document text and applies deterministic Presidio and custom contract recognizers. An in-memory request vault maps placeholders back to original values.
+- The **Dispatcher** receives sanitized text only. Azure AI Search retrieves UK GDPR, Data Protection Act 2018, and EU Standard Contractual Clauses references alongside the organization's routing policy; document text is not sent to Search. The routing table selects a Foundry deployment aligned with the retrieved policy.
+- The **Reconstructor** verifies model-output placeholders before restoring known values. Human review supports cases with unknown or malformed placeholders.
 
-Enterprise adoption of frontier language models faces a structural dilemma: **productivity requires context, but compliance forbids exposure.**
+These components define a clear privilege flow in the current Python MVP: only the Sentinel handles raw input, while the Dispatcher works with sanitized text. Deterministic redaction keeps sensitive-data handling repeatable; the LLM adds value through classification and grounded analysis. Azure deployment can extend these logical boundaries with service identities and operational controls.
 
-In contract lifecycle management (CLM) and regulated SME operations, business users frequently expose high-value proprietary terms, pricing tiers, party identities, and employee PII to external models via unmonitored browser sessions. Legacy Data Loss Prevention (DLP) tools react by bluntly severing network access, paralyzing employee efficiency and driving shadow AI into unmanaged channels.
+The Azure deployment path integrates Azure AI Content Safety Prompt Shields for sanitized prompts and OpenTelemetry tracing to Application Insights. The UI presents route, inference latency, token usage, and an estimated model cost.
 
-**SovereignGate resolves this dilemma.**
+## Requirement-to-section map
 
-Instead of blocking access, SovereignGate acts as an autonomous privacy proxy and policy orchestrator. It intercepts unstructured enterprise prompts, strips confidential business intelligence into deterministic synthetic placeholders in ephemeral volatile memory, enforces strict regional data residency routing on **Azure AI Foundry**, and re-inflates the response in flight.
+| Requirement | Where to verify it |
+|---|---|
+| Privilege boundaries and deterministic redaction | [Step 1: Sentinel](./NextStep.md#step-1-sentinel) |
+| Policy retrieval and residency-aware routing | [Step 2: Dispatcher](./NextStep.md#step-2-dispatcher) |
+| Placeholder integrity and human review | [Step 3: Reconstructor](./NextStep.md#step-3-reconstructor) |
+| Traces, latency, token counts, routing, and cost | [Observability](./NextStep.md#observability) |
+| Synthetic leakage evaluation and measured results | [Evaluation](./NextStep.md#evaluation) |
+| Automated evaluation in pull-request CI | [CI gate](./NextStep.md#ci-gate) |
+| Azure AI Content Safety Prompt Shields | [Prompt Shields](./NextStep.md#prompt-shields) |
 
-The external frontier model reasons across full semantic depth without ever seeing, retaining, or training on proprietary enterprise assets.
+## Quickstart
 
----
+Use Python 3.11. Install runtime dependencies:
 
-## Architecture: The 3-Agent Ephemeral Pipeline
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+```
 
+Configure `.env` (do not commit credentials):
 
-The end-to-end lifecycle processes contract clauses across three stateless agents:
+```dotenv
+PROJECT_CONNECTION_STRING=https://<resource>.services.ai.azure.com/api/projects/<project>
+DEPLOYMENT_NAME=gpt-5-mini
+AZURE_SEARCH_ENDPOINT=https://<search-service>.search.windows.net
+AZURE_SEARCH_INDEX=<policy-index>
+AZURE_SEARCH_API_KEY=<optional-key-if-not-using-Azure-identity>
+SOVEREIGN_ROUTING_TABLE={"UK_ONLY":{"deployment":"<uk-deployment>","region":"uk-south"},"EU_ONLY":{"deployment":"<eu-deployment>","region":"west-europe"}}
+APPLICATIONINSIGHTS_CONNECTION_STRING=<application-insights-connection-string>
+CONTENT_SAFETY_ENDPOINT=https://<content-safety-resource>.cognitiveservices.azure.com
+CONTENT_SAFETY_API_KEY=<key>
+INPUT_COST_PER_MILLION_TOKENS=<optional-deployment-price>
+OUTPUT_COST_PER_MILLION_TOKENS=<optional-deployment-price>
+MODEL_COST_CURRENCY=USD
+```
 
-- **Ingress (Agent 1: Compliance Sentinel):** Inspects raw text, redacts sensitive entities into synthetic tags (e.g., {{ORG_1}}, {{MONEY_1}}), stores real values in an ephemeral session vault, and classifies regional residency tiers.
-- **Inference (Agent 2: Sovereign Dispatcher):** Selects a compliant Azure AI Foundry deployment (e.g., UK South) and executes the prompt over abstract synthetic tokens.
-- **Egress (Agent 3: Reconstructor & Audit):** Replaces synthetic tags with original identities and writes a compliance ledger event.
+The Search index contains `content`, `jurisdiction`, `allowed_regions`, and `source` fields. `allowed_regions` is a collection of region names, and `jurisdiction` identifies the applicable tier (for example `UK_ONLY`, `EU_ONLY`, or `ALL`). The sample corpus seeds an illustrative organization routing policy; adapt it to the deployment's approved regions and governance. Create or update the index with `python index_policy_docs.py`, then authenticate using Azure CLI or another supported Azure identity.
 
-### Agent Roles & Operational Boundaries
+Run local deterministic tests and compare the old regex baseline with Presidio:
 
-1. **Compliance Sentinel (ComplianceSentinel)**
-   - Operates entirely on the local ingress boundary.
-   - Replaces identifying strings with structured placeholders ({{ORG_1}}, {{MONEY_1}}, {{EMAIL_1}}).
-   - Evaluates governing jurisdiction triggers (such as UK GDPR, London arbitration, Data Protection Act 2018) to assign sovereign residency constraints.
+```bash
+python -m unittest discover -s tests -v
+python evaluate.py --gate presidio --output evaluation-results.json
+```
 
-2. **Sovereign Dispatcher (SovereignDispatcher)**
-   - Acts as the trusted execution bridge to Azure AI Foundry.
-   - Routes prompts according to residency rules (locking UK_ONLY payloads to UK South deployments such as gpt-5-mini).
-   - Enforces zero-data-retention guarantees, preventing provider training loop contamination.
+The local evaluation checks for known synthetic values in outbound test payloads and compares the regex baseline with Presidio. It runs without a model call, making the result repeatable in development and CI. Foundry evaluators extend this assessment with model-assisted quality measures; see [evaluate_foundry.py](./evaluate_foundry.py) and [Evaluation](./NextStep.md#evaluation).
 
-3. **Reconstructor & Audit Synthesizer (ReconstructorAudit)**
-   - Reconstructs the final user deliverable by de-tokenizing the response using the ephemeral session vault.
-   - Emits an auditable compliance record containing redaction count, residency policy enforced, target deployment used, and approval status.
-   - Flushes volatile session keys from memory immediately upon delivery.
+Latest synthetic run: 36 contracts (12 clean, 12 messy, 12 adversarial-style) and 144 planted sensitive values.
 
----
+| Detector | Values leaked | Leakage rate | Vault values leaked |
+|---|---:|---:|---:|
+| Regex baseline | 73 / 144 | 50.69% | 0 / 71 |
+| Presidio + custom recognizers | 0 / 144 | 0.00% | 0 / 144 |
 
-## Live Demonstration
+The results establish a reproducible baseline for this synthetic suite. Evaluation improvements addressed regex misses and overly broad Presidio spans, and the report is available at [evaluation-results.json](./evaluation-results.json). The next validation step is to expand coverage with representative, approved contract data and model-quality evaluation.
 
-The repository includes a split-screen Streamlit application demonstrating real-time ingestion, isolation, and reconstruction.
+The [GitHub Actions workflow](./.github/workflows/evaluation.yml) runs unit tests and the synthetic evaluation on pushes and pull requests, providing a repeatable regression gate. Foundry evaluators for groundedness, relevance, task adherence, and safety are available in [evaluate_foundry.py](./evaluate_foundry.py) for Azure-hosted evaluation.
 
-Launch Command:
+Run the application:
 
-    streamlit run app.py --server.port 8501 --server.address 0.0.0.0
+```bash
+az login
+streamlit run app.py --server.port 8501 --server.address 0.0.0.0
+```
 
-- **Left Column:** Live inspection of the sanitized payload leaving the enterprise perimeter alongside the active Ephemeral Vault.
-- **Right Column:** Direct comparison of raw model inference (reasoning over synthetic tags) against the fully restored client deliverable and compliance audit record.
+The routing layer aligns each request with the residency tier, Search policy evidence, and a matching Foundry deployment.
 
----
+## Observability and cost
 
-## Why SovereignGate Stands Out
+The Azure deployment uses OpenTelemetry spans for redaction, policy Search, Prompt Shields, inference, and placeholder integrity. Telemetry captures operational details such as redaction count, latency, token usage, routing, tool calls, and errors, without attaching document text or vault values. The UI presents inference latency and token counts, plus an estimated cost based on deployment token prices. These metrics support ongoing operational visibility and cost management.
 
-| Evaluation Criteria | Prototype Reality | Enterprise Strategic Value |
-| :--- | :--- | :--- |
-| **Innovation** | Autonomous proxying over blunt network blocking. | Replaces static DLP regular expressions with multi-agent policy negotiation and dynamic token re-inflation. |
-| **Usability** | Transparent to the end user. | Zero prompt-engineering overhead for employees; standard input yields standard output with automated boundary defense. |
-| **Impact** | Measurable regulatory risk mitigation. | Neutralizes GDPR/UK DPA non-compliance exposure and guarantees zero enterprise IP leakage. |
-| **Foundry Native** | Deep Azure AI architecture alignment. | Directly leverages Azure AI Projects, Azure CLI credential delegation, and sovereign regional model endpoints. |
+## Architecture
 
----
+See the detailed, evidence-oriented design and evaluation notes in [NextStep.md](./NextStep.md) and [architecture.svg](./architecture.svg).
 
-## Quickstart & Verification in GitHub Codespaces
-
-Follow these steps to run and test the complete pipeline from scratch.
-
-### 1. Prerequisites
-- An active Azure Subscription with an Azure AI Foundry project.
-- Azure CLI authenticated via:
-
-    az login --use-device-code
-
-### 2. Environment Configuration
-Create a  file in the root directory:
-
-    PROJECT_CONNECTION_STRING="https://<your-resource-name>[.services.ai.azure.com/api/projects/](https://.services.ai.azure.com/api/projects/)<your-project-name>"
-    DEPLOYMENT_NAME="gpt-5-mini"
-
-### 3. Dependency Installation
-Set up a Python virtual environment and install dependencies:
-
-    python3 -m venv .venv
-    source .venv/bin/activate
-    pip install -r requirements.txt
-
-### 4. Automated Headless Verification
-Run the verification test suite to ensure all three agents execute their tasks and pass data cleanly:
-
-    python test_ephemeral_agents.py
-
-### 5. Launch the Web Interface
-Start the interactive demo UI:
-
-    streamlit run app.py --server.port 8501 --server.address 0.0.0.0
-
-Open port 8501 in your browser and click **Run Governed Pipeline** to inspect the live token redaction, model reasoning, and reconstruction side by side.
-
-### 6. Pitch Deck Generation
-Generate the pitch presentation materials directly inside Codespaces:
-
-    python generate_decks.py
-
-Outputs:  and .
-
----
-
-## Strategic Roadmap
-
-For a breakdown of the production modernization path (including Microsoft Presidio integration, Azure AI Search policy grounding, and automated Azure AI Evaluation benchmarking), see [NextStep.md](./NextStep.md).
+![SovereignGate Azure deployment architecture](./architecture.svg)

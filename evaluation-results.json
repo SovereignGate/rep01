@@ -1,0 +1,38 @@
+{
+  "scope": "synthetic local redaction evaluation; no model calls",
+  "leak_check": "case-insensitive exact match against vault values and known synthetic secrets",
+  "results": [
+    {
+      "mode": "regex",
+      "contracts": 36,
+      "categories": {
+        "clean": 12,
+        "messy": 12,
+        "adversarial": 12
+      },
+      "sensitive_values_checked": 144,
+      "sensitive_values_masked": 71,
+      "sensitive_values_leaked": 73,
+      "contracts_with_leaks": 36,
+      "leak_rate_percent": 50.69,
+      "vault_values_checked": 71,
+      "vault_values_leaked": 0
+    },
+    {
+      "mode": "presidio",
+      "contracts": 36,
+      "categories": {
+        "clean": 12,
+        "messy": 12,
+        "adversarial": 12
+      },
+      "sensitive_values_checked": 144,
+      "sensitive_values_masked": 144,
+      "sensitive_values_leaked": 0,
+      "contracts_with_leaks": 0,
+      "leak_rate_percent": 0.0,
+      "vault_values_checked": 144,
+      "vault_values_leaked": 0
+    }
+  ]
+}

@@ -29,67 +29,78 @@ def create_pptx():
         {
             "tag": "MICROSOFT AGENTATHON 2026",
             "title": "SovereignGate",
-            "subtitle": "Enterprise Privacy Proxy & Multi-Agent Governance on Azure AI Foundry",
+            "subtitle": "A privacy-first Azure AI Foundry MVP for contract analysis",
             "bullets": [
-                "Built for regulated Contract Lifecycle Management (CLM) & SMEs",
-                "Stops IP & PII leakage into untrusted model training loops",
-                "Enforces regional data residency (UK DPA 2018 & EU GDPR) dynamically",
-                "Seamless user experience: zero workflow friction, zero token leakage"
+                "Three logical components protect the data path: deterministic redaction, policy-guided routing, and verified restoration.",
+                "Presidio + custom recognizers: 0 / 144 planted values leaked in the local synthetic run.",
+                "Compared with the regex baseline: 73 / 144 values leaked (50.69%) across the same 36 contracts.",
+                "An MVP foundation for privacy-aware contract workflows and Azure deployment."
             ]
         },
         {
             "tag": "THE PROBLEM",
-            "title": "The Shadow AI Dilemma for SMEs",
-            "subtitle": "Balancing Frontier AI Productivity with Strict Regulatory Compliance",
+            "title": "A Governed Path to Contract AI",
+            "subtitle": "Productivity, privacy, and residency in contract workflows",
             "bullets": [
-                "Uncontrolled Browser LLM Usage: Employees paste sensitive client NDAs, master service agreements, and fee structures into free/public models.",
-                "Data Residency Violations: Cross-border transmission breaches UK GDPR and Data Protection Act rules when routed through untrusted jurisdictions.",
-                "IP Poisoning: Proprietary trade terms and party identities become permanent parts of public model re-training corpuses.",
-                "Legacy DLP Failure: Traditional network firewalls simply block access, halting AI productivity and driving users toward riskier workarounds."
+                "Contract teams need useful AI assistance while protecting party identities, personal data, and commercial terms.",
+                "Residency decisions combine data jurisdiction, Azure deployment region, processing terms, and organizational policy.",
+                "Policy-guided routing creates a productive alternative to broad access restrictions.",
+                "SovereignGate brings deterministic privacy controls and grounded analysis into the workflow."
             ]
         },
         {
-            "tag": "THE SOLUTION",
-            "title": "The 3-Agent Sovereign Architecture",
-            "subtitle": "Decoupled Ingestion, Compliant Dispatch, and Ephemeral Reconstruction",
+            "tag": "THE DESIGN",
+            "title": "Three Components, a Clear Data Path",
+            "subtitle": "The MVP separates responsibilities in one Python application",
             "bullets": [
-                "Agent 1 (Compliance Sentinel): Ingests raw contract text, redacts sensitive business PII/IP into deterministic tokens (e.g., {{ORG_1}}, {{MONEY_2}}), and classifies residency rules.",
-                "Ephemeral Session Vault: Secures un-redacted values strictly in local volatile memory; raw identities never touch the external network.",
-                "Agent 2 (Sovereign Dispatcher): Negotiates deployment models across Azure AI Foundry nodes, routing exclusively to compliant sovereign regions (e.g., UK South).",
-                "Agent 3 (Reconstructor & Audit): Ingests the model inference output, seamlessly restores real values, and writes a tamper-evident audit log."
+                "Sentinel alone receives raw text; Presidio and custom recognizers redact sensitive spans and retain originals in a request-scoped vault.",
+                "Dispatcher receives sanitized text and uses fixed legal-reference queries plus organization policy to select a Foundry deployment.",
+                "Reconstructor verifies placeholders before restoration and offers human review for unresolved cases.",
+                "The LLM adds value through classification and grounded analysis after deterministic redaction."
             ]
         },
         {
-            "tag": "LIVE DEMO HIGHLIGHTS",
-            "title": "Streamlit Prototype Workflow",
-            "subtitle": "Side-by-Side Zero-Friction Governance",
+            "tag": "CONTROL PLANE",
+            "title": "Policy, Safety & Observability",
+            "subtitle": "Designed for the Azure deployment",
             "bullets": [
-                "Raw Input: Master Services Agreement with £250,000 fee and London legal jurisdiction.",
-                "Sentinel Redaction: Real-time substitution into {{ORG_1}}, {{ORG_2}}, and {{MONEY_1}} with UK_ONLY tier policy tagging.",
-                "Foundry Execution: gpt-5-mini in UK South processes reasoning entirely over synthetic tokens with zero access to proprietary identities.",
-                "Final Delivery: Fully restored, professional summary delivered to the user with a real-time compliance audit log."
+                "Azure AI Search brings UK GDPR, DPA 2018, EU SCC references, and organization routing policy into the residency decision.",
+                "The routing table aligns each jurisdiction tier with a Foundry deployment and policy-approved region.",
+                "Azure AI Content Safety Prompt Shields inspect sanitized prompts after redaction.",
+                "OpenTelemetry traces redaction, policy lookup, route, tools, latency, tokens, and errors; the UI presents route, usage, latency, and estimated cost."
             ]
         },
         {
-            "tag": "JUDGING CRITERIA",
-            "title": "Why SovereignGate Wins",
-            "subtitle": "Evaluation Against Microsoft Agentathon Standards",
+            "tag": "EVALUATION",
+            "title": "Measured Synthetic Leakage Results",
+            "subtitle": "36 contracts · 144 planted values · deterministic exact-match check",
             "bullets": [
-                "Innovation: Shifts DLP from static blocking to an active, autonomous multi-agent proxy with real-time token re-inflation.",
-                "Usability: Fully native to Azure AI Foundry SDK. End users write standard prompts without learning specialized compliance syntax.",
-                "Impact: Immediate elimination of GDPR fines (up to 4% global turnover) and zero intellectual property leakage.",
-                "Vendor Agility: Open architecture built on Python that extends naturally to browser extensions, M365 Copilot, and external CLMs."
+                "Corpus: 12 clean, 12 messy, and 12 adversarial-style synthetic contracts.",
+                "Regex baseline: 73 / 144 planted values leaked (50.69%); 0 / 71 values actually held in its vault leaked.",
+                "Presidio + custom recognizers: 0 / 144 planted values leaked (0.00%); 0 / 144 vault values leaked.",
+                "GitHub Actions runs tests and evaluation on pushes and pull requests; this reproducible result establishes a baseline for broader validation."
             ]
         },
         {
-            "tag": "LOOKING FORWARD",
-            "title": "Roadmap & Scaling",
-            "subtitle": "Production Hardening over Post-Agentathon Timeline",
+            "tag": "MVP PROGRESS",
+            "title": "Continuous Improvement",
+            "subtitle": "Evaluation and deployment extend in focused increments",
             "bullets": [
-                "Vectorized Policy Knowledge Base: Azure AI Search integration for live clause checking against evolving EU/UK statutory guidelines.",
-                "Browser Extension & Proxy Mode: Zero-click enterprise gateway automatically proxying any corporate AI request.",
-                "Cosmos DB Audit Ledger: Long-term encrypted audit persistence for ISO 27001 and SOC 2 type II compliance verification.",
-                "Automated Red-Teaming: Continuous evaluation using Azure AI Foundry safety evaluators to guarantee zero token leakage."
+                "Evaluation iterations refined Presidio span boundaries, organization-entity filtering, and realistic synthetic test inputs.",
+                "Foundry evaluators cover groundedness, relevance, task adherence, and safety for model-quality assessment.",
+                "The local benchmark establishes a repeatable baseline; Azure deployment connects Search, inference, Prompt Shields, and Application Insights.",
+                "The Streamlit MVP presents the workflow; Azure deployment adds live inference and operational traces."
+            ]
+        },
+        {
+            "tag": "AZURE DEPLOYMENT PATH",
+            "title": "Build from the MVP",
+            "subtitle": "Operational ownership extends the privacy boundary",
+            "bullets": [
+                "Provision Search, Foundry, Content Safety, and Application Insights; validate routing and end-to-end traces.",
+                "Align the demo allowlist and legal-reference corpus with organization policy and reviewed regional requirements.",
+                "Extend application boundaries with Azure identities, secret management, retention, and audit services.",
+                "Broaden evaluation with approved representative contracts and publish hosted Foundry evaluator results."
             ]
         }
     ]
@@ -190,41 +201,47 @@ def create_pdf():
     )
 
     slides_data = [
-        ("MICROSOFT AGENTATHON 2026", "SovereignGate", "Enterprise Privacy Proxy & Multi-Agent Governance on Azure AI Foundry", [
-            "Built for regulated Contract Lifecycle Management (CLM) & SMEs",
-            "Stops IP & PII leakage into untrusted model training loops",
-            "Enforces regional data residency (UK DPA 2018 & EU GDPR) dynamically",
-            "Seamless user experience: zero workflow friction, zero token leakage"
+        ("MICROSOFT AGENTATHON 2026", "SovereignGate", "A privacy-first Azure AI Foundry MVP for contract analysis", [
+            "Three logical components protect the data path: deterministic redaction, policy-guided routing, and verified restoration.",
+            "Presidio + custom recognizers: 0 / 144 planted values leaked in the local synthetic run.",
+            "Compared with the regex baseline: 73 / 144 values leaked (50.69%) across the same 36 contracts.",
+            "An MVP foundation for privacy-aware contract workflows and Azure deployment."
         ]),
-        ("THE PROBLEM", "The Shadow AI Dilemma for SMEs", "Balancing Frontier AI Productivity with Strict Regulatory Compliance", [
-            "Uncontrolled Browser LLM Usage: Employees paste sensitive client NDAs, master service agreements, and fee structures into free/public models.",
-            "Data Residency Violations: Cross-border transmission breaches UK GDPR and Data Protection Act rules when routed through untrusted jurisdictions.",
-            "IP Poisoning: Proprietary trade terms and party identities become permanent parts of public model re-training corpuses.",
-            "Legacy DLP Failure: Traditional network firewalls simply block access, halting AI productivity and driving users toward riskier workarounds."
+        ("THE PROBLEM", "A Governed Path to Contract AI", "Productivity, privacy, and residency in contract workflows", [
+            "Contract teams need useful AI assistance while protecting party identities, personal data, and commercial terms.",
+            "Residency decisions combine data jurisdiction, Azure deployment region, processing terms, and organizational policy.",
+            "Policy-guided routing creates a productive alternative to broad access restrictions.",
+            "SovereignGate brings deterministic privacy controls and grounded analysis into the workflow."
         ]),
-        ("THE SOLUTION", "The 3-Agent Sovereign Architecture", "Decoupled Ingestion, Compliant Dispatch, and Ephemeral Reconstruction", [
-            "Agent 1 (Compliance Sentinel): Ingests raw contract text, redacts sensitive business PII/IP into deterministic tokens (e.g., {{ORG_1}}, {{MONEY_2}}), and classifies residency rules.",
-            "Ephemeral Session Vault: Secures un-redacted values strictly in local volatile memory; raw identities never touch the external network.",
-            "Agent 2 (Sovereign Dispatcher): Negotiates deployment models across Azure AI Foundry nodes, routing exclusively to compliant sovereign regions (e.g., UK South).",
-            "Agent 3 (Reconstructor & Audit): Ingests the model inference output, seamlessly restores real values, and writes a tamper-evident audit log."
+        ("THE DESIGN", "Three Components, a Clear Data Path", "The MVP separates responsibilities in one Python application", [
+            "Sentinel alone receives raw text; Presidio and custom recognizers redact sensitive spans and retain originals in a request-scoped vault.",
+            "Dispatcher receives sanitized text and uses fixed legal-reference queries plus organization policy to select a Foundry deployment.",
+            "Reconstructor verifies placeholders before restoration and offers human review for unresolved cases.",
+            "The LLM adds value through classification and grounded analysis after deterministic redaction."
         ]),
-        ("LIVE DEMO HIGHLIGHTS", "Streamlit Prototype Workflow", "Side-by-Side Zero-Friction Governance", [
-            "Raw Input: Master Services Agreement with £250,000 fee and London legal jurisdiction.",
-            "Sentinel Redaction: Real-time substitution into {{ORG_1}}, {{ORG_2}}, and {{MONEY_1}} with UK_ONLY tier policy tagging.",
-            "Foundry Execution: gpt-5-mini in UK South processes reasoning entirely over synthetic tokens with zero access to proprietary identities.",
-            "Final Delivery: Fully restored, professional summary delivered to the user with a real-time compliance audit log."
+        ("CONTROL PLANE", "Policy, Safety & Observability", "Designed for the Azure deployment", [
+            "Azure AI Search brings UK GDPR, DPA 2018, EU SCC references, and organization routing policy into the residency decision.",
+            "The routing table aligns each jurisdiction tier with a Foundry deployment and policy-approved region.",
+            "Azure AI Content Safety Prompt Shields inspect sanitized prompts after redaction.",
+            "OpenTelemetry traces redaction, policy lookup, route, tools, latency, tokens, and errors; the UI presents route, usage, latency, and estimated cost."
         ]),
-        ("JUDGING CRITERIA", "Why SovereignGate Wins", "Evaluation Against Microsoft Agentathon Standards", [
-            "Innovation: Shifts DLP from static blocking to an active, autonomous multi-agent proxy with real-time token re-inflation.",
-            "Usability: Fully native to Azure AI Foundry SDK. End users write standard prompts without learning specialized compliance syntax.",
-            "Impact: Immediate elimination of GDPR fines (up to 4% global turnover) and zero intellectual property leakage.",
-            "Vendor Agility: Open architecture built on Python that extends naturally to browser extensions, M365 Copilot, and external CLMs."
+        ("EVALUATION", "Measured Synthetic Leakage Results", "36 contracts · 144 planted values · deterministic exact-match check", [
+            "Corpus: 12 clean, 12 messy, and 12 adversarial-style synthetic contracts.",
+            "Regex baseline: 73 / 144 planted values leaked (50.69%); 0 / 71 values actually held in its vault leaked.",
+            "Presidio + custom recognizers: 0 / 144 planted values leaked (0.00%); 0 / 144 vault values leaked.",
+            "GitHub Actions runs tests and evaluation on pushes and pull requests; this reproducible result establishes a baseline for broader validation."
         ]),
-        ("LOOKING FORWARD", "Roadmap & Scaling", "Production Hardening over Post-Agentathon Timeline", [
-            "Vectorized Policy Knowledge Base: Azure AI Search integration for live clause checking against evolving EU/UK statutory guidelines.",
-            "Browser Extension & Proxy Mode: Zero-click enterprise gateway automatically proxying any corporate AI request.",
-            "Cosmos DB Audit Ledger: Long-term encrypted audit persistence for ISO 27001 and SOC 2 type II compliance verification.",
-            "Automated Red-Teaming: Continuous evaluation using Azure AI Foundry safety evaluators to guarantee zero token leakage."
+        ("MVP PROGRESS", "Continuous Improvement", "Evaluation and deployment extend in focused increments", [
+            "Evaluation iterations refined Presidio span boundaries, organization-entity filtering, and realistic synthetic test inputs.",
+            "Foundry evaluators cover groundedness, relevance, task adherence, and safety for model-quality assessment.",
+            "The local benchmark establishes a repeatable baseline; Azure deployment connects Search, inference, Prompt Shields, and Application Insights.",
+            "The Streamlit MVP presents the workflow; Azure deployment adds live inference and operational traces."
+        ]),
+        ("AZURE DEPLOYMENT PATH", "Build from the MVP", "Operational ownership extends the privacy boundary", [
+            "Provision Search, Foundry, Content Safety, and Application Insights; validate routing and end-to-end traces.",
+            "Align the demo allowlist and legal-reference corpus with organization policy and reviewed regional requirements.",
+            "Extend application boundaries with Azure identities, secret management, retention, and audit services.",
+            "Broaden evaluation with approved representative contracts and publish hosted Foundry evaluator results."
         ])
     ]
 
